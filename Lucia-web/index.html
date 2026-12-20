@@ -86,6 +86,7 @@ a{color:#FDF4EA;text-decoration:none} a:hover{color:#F5D52A} a:focus-visible{out
 @media (max-width:600px){#ppto table{min-width:0!important;display:block} #ppto colgroup{display:none} #ppto thead,#ppto tbody{display:block} #ppto tr{display:grid;grid-template-columns:1.3fr 1fr 1fr 1.3fr;align-items:center} #ppto th:first-child,#ppto td:first-child{grid-column:1/4;border:0!important} #ppto th:nth-child(2),#ppto td:nth-child(2){grid-column:4;justify-self:end;border:0!important}}
 #intro{position:fixed;inset:0;z-index:100;background:#000;display:flex;align-items:center;justify-content:center;color:#FDF4EA;overflow:hidden}
 #intro[hidden]{display:none}
+#intro{background:#b31217}#ivid{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#b31217}#iplay{position:relative;z-index:2;background:#FDF4EA;color:#930103;border:0;border-radius:999px;font:400 34px Anton,sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:14px 44px;cursor:pointer}#iplay[hidden]{display:none}
 #intro .glow{position:absolute;inset:0;background:radial-gradient(ellipse 55% 45% at 50% 52%,rgba(147,1,3,.85),rgba(147,1,3,0) 70%);opacity:0}
 #intro.go .glow{animation:iglow 3s ease 5.4s forwards}
 #intro .pre{position:absolute;left:15%;top:15%;width:70%;height:70%;object-fit:contain;background:#000;visibility:hidden}
@@ -127,17 +128,8 @@ a{color:#FDF4EA;text-decoration:none} a:hover{color:#F5D52A} a:focus-visible{out
 </style>
 </helmet>
 <div id="intro" role="presentation">
-<div class="glow"></div>
-<video class="pre" src="/a/zorro.mp4" muted playsinline preload="auto" aria-label="Zorro Films"></video>
-<p class="tx t1">Lucía es experta en empezar de nuevo.</p>
-<p class="tx t2">Terminar es otra historia.</p>
-<div class="logo" role="img" aria-label="Lucía">
-<svg viewBox="0 0 1298 627" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible" aria-hidden="true"><polygon points="1029,350 1133,334 1132,546 1029,548" fill="#24100a"></polygon><g id="ilight" opacity="0"><polygon points="1029,350 1133,334 1132,546 1029,548" fill="#FFB400"></polygon><polygon points="1029,543 1102,543 975,627 786,627" fill="#FFB400"></polygon></g></svg>
-<img src="/a/logo_base.png" alt="" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible">
-<img id="ifinal" src="/a/logo2.png" alt="" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible;opacity:0">
-<svg viewBox="0 0 1298 627" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible" aria-hidden="true"><g id="igirl" opacity="0" stroke-linecap="round" stroke-linejoin="round"></g></svg>
-</div>
-<div id="iportal"></div>
+<video id="ivid" src="/a/intro.mp4" playsinline preload="auto" aria-label="Lucía"></video>
+<button type="button" id="iplay" hidden>Entrar</button>
 <button type="button" id="iskip">Saltar</button>
 </div>
 <main style="background:#0B0B0B;color:#FDF4EA;font-family:Inter,'Helvetica Neue',sans-serif;font-size:15px;line-height:1.85;font-weight:300;overflow-x:clip">
@@ -252,85 +244,21 @@ class Component extends DCLogic {
 componentDidMount() {
 const intro = document.getElementById('intro');
 if (intro && !intro.hidden) {
-  const video = intro.querySelector('video'), logo = intro.querySelector('.logo'), girl = document.getElementById('igirl');
-  const light = document.getElementById('ilight'), final = document.getElementById('ifinal'), portal = document.getElementById('iportal');
-  let ac = null, raf = 0, step = -1, clicked = false, chimed = false;
-  const end = () => { intro.hidden = true; video.pause(); cancelAnimationFrame(raf); clearTimeout(this.it); clearTimeout(this.iv); if (ac) ac.close(); ac = null; document.removeEventListener('keydown', key); document.removeEventListener('pointerdown', unlock); };
-  const unlock = () => { if (ac && ac.state !== 'running') ac.resume().catch(() => {}); };
-  const key = e => { if (e.key === 'Escape') end(); else unlock(); };
-  document.addEventListener('pointerdown', unlock);
+  const video = document.getElementById('ivid'), playBtn = document.getElementById('iplay');
+  document.body.style.overflow = 'hidden';
+  let done = false;
+  const end = () => {
+    if (done) return; done = true; video.pause(); document.body.style.overflow = '';
+    document.removeEventListener('keydown', key);
+    intro.animate([{opacity: 1}, {opacity: 0}], {duration: 600, easing: 'ease', fill: 'forwards'}).onfinish = () => { intro.hidden = true; };
+  };
+  const key = e => { if (e.key === 'Escape') end(); };
   document.addEventListener('keydown', key);
-  const tone = (freq, to, dur, vol, type, delay) => {
-    if (!ac || ac.state !== 'running') return;
-    const t = ac.currentTime + (delay || 0), o = ac.createOscillator(), g = ac.createGain();
-    o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t); o.frequency.exponentialRampToValueAtTime(to, t + dur);
-    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
-    o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + dur + .05);
-  };
-  const clamp = x => Math.min(1, Math.max(0, x)), ease = x => x * x * (3 - 2 * x), lerp = (a, b, k) => a + (b - a) * k;
-  const SIL = "M1070,364L1063,369L1062,371L1063,376L1061,377L1061,378L1064,378L1065,379L1064,381L1065,382L1069,379L1070,380L1070,387L1075,394L1078,394L1080,396L1080,398L1078,401L1071,407L1067,420L1065,422L1065,424L1063,426L1063,428L1061,430L1058,437L1059,441L1062,446L1069,453L1068,465L1069,466L1070,475L1069,476L1068,487L1066,493L1066,500L1047,517L1043,515L1038,516L1033,532L1032,534L1035,534L1040,523L1043,529L1047,537L1052,544L1053,540L1051,532L1052,527L1056,523L1074,514L1081,506L1086,493L1088,492L1093,502L1093,511L1097,524L1098,530L1097,534L1099,542L1101.5,542L1102,535L1106,536L1113,541.5L1127,542L1123,539L1115,534L1110,527L1109,518L1109,504L1106,494L1106,485L1105,484L1105,479L1103,473L1106,470L1105,467L1105,456L1104,455L1104,429L1103,428L1103,421L1102,420L1101,412L1098,405L1089,397L1093,393L1095,394L1097,392L1097,390L1099,388L1099,386L1097,384L1098,382L1097,381L1097,377L1098,376L1100,377L1099,374L1093,369L1092,370L1089,368L1079,368L1077,369L1074,365Z";
-  const part = (id, clip) => '<g id="' + id + '"><g clip-path="url(#' + clip + ')"><path d="' + SIL + '"/></g></g>';
-  girl.innerHTML = '<defs><clipPath id="cup"><rect x="1000" y="330" width="160" height="164"/></clipPath><clipPath id="cbk"><rect x="1000" y="476" width="88" height="90"/></clipPath><clipPath id="cfr"><rect x="1087" y="476" width="70" height="90"/></clipPath></defs>'
-    + '<g id="ifig" stroke="#0B0B0B" stroke-width="5" style="paint-order:stroke">' + part('pbk', 'cbk') + part('pfr', 'cfr') + part('pup', 'cup')
-    + '<path id="parm" fill="none" stroke-width="9" d="M1086,422 L1105,438 L1124,426"/></g>';
-  const $g = id => girl.querySelector('#' + id);
-  const person = (x, y, k, phase, reach, lit) => {
-    const step = (1 - Math.cos(phase)) / 2, bob = -4 * Math.abs(Math.sin(phase)), color = 'rgb(' + [[255, 14], [246, 3], [232, 2]].map(c => Math.round(lerp(c[0], c[1], lit))).join(',') + ')';
-    $g('pbk').setAttribute('transform', 'rotate(' + (-48 * step) + ' 1084 482)');
-    $g('pfr').setAttribute('transform', 'rotate(' + (42 * step) + ' 1091 482)');
-    const fig = $g('ifig'), arm = $g('parm');
-    fig.setAttribute('transform', 'translate(' + x + ' ' + (y + bob) + ') scale(' + k + ') translate(-1077 -545)');
-    fig.setAttribute('fill', color); fig.setAttribute('stroke-width', 5 * (1 - lit));
-    arm.setAttribute('stroke', color); arm.setAttribute('opacity', reach);
-  };
-  const scene = t => {
-    const show = ease(clamp(t / 1.1)), zoom = ease(clamp((t - .9) / 1.2));
-    logo.style.opacity = show;
-    logo.style.transform = 'translate(' + (-73.3 * zoom) + '%,' + (-44 * zoom) + '%) scale(' + (1 + 1.2 * zoom) + ')';
-    const walk = clamp((t - 1.7) / 2.6), enter = ease(clamp((t - 5.3) / .9)), reach = ease(clamp((t - 4.4) / .4)) * (1 - ease(clamp((t - 5.1) / .3)));
-    const x = lerp(lerp(830, 997, walk), 1077, enter), y = lerp(lerp(624, 558, walk), 545, enter);
-    const moving = (walk > 0 && walk < 1) || (enter > 0 && enter < 1);
-    const phase = walk < 1 ? walk * Math.PI * 6 : Math.PI * 6 + enter * Math.PI * 2;
-    person(x, y, lerp(1.08, 1, walk), phase, reach, ease(clamp((t - 4.9) / .25)));
-    girl.setAttribute('opacity', ease(clamp((t - 1.5) / .4)));
-    const n = Math.floor((phase + Math.PI / 2) / Math.PI);
-    if (moving && n !== step) { step = n; if (n > 0) tone(150, 55, .11, .3); }
-    if (t >= 4.85 && !clicked) { clicked = true; tone(2100, 900, .03, .25, 'square'); }
-    if (t >= 4.92 && !chimed) { chimed = true; [261.6, 329.6, 392, 523.3].forEach((f, i) => tone(f, f, 2.6, .09, 'sine', i * .09)); }
-    light.setAttribute('opacity', t < 4.9 ? 0 : clamp((t - 4.9) / .12) * (1 - ease(clamp((t - 6.2) / .4))));
-    final.style.opacity = ease(clamp((t - 6.2) / .4));
-  };
-  const open = () => {
-    const r = logo.getBoundingClientRect(), w = intro.clientWidth, h = intro.clientHeight;
-    const door = 'inset(' + (r.top + r.height * .537) + 'px ' + (w - r.left - r.width * .871) + 'px ' + (h - r.top - r.height * .865) + 'px ' + (r.left + r.width * .794) + 'px)';
-    portal.animate([{opacity: 0, clipPath: door}, {opacity: 1, clipPath: door, offset: .25}, {opacity: 1, clipPath: 'inset(0px 0px 0px 0px)'}], {duration: 1000, easing: 'cubic-bezier(.7,0,.3,1)', fill: 'forwards'}).onfinish = () => {
-      intro.animate([{opacity: 1}, {opacity: 0}], {duration: 700, easing: 'ease', fill: 'forwards'}).onfinish = end;
-    };
-  };
-  const run = () => {
-    let t0 = null;
-    const tick = now => {
-      if (t0 === null) t0 = now;
-      const t = (now - t0) / 1000;
-      scene(t);
-      if (t < 6.7) raf = requestAnimationFrame(tick); else open();
-    };
-    raf = requestAnimationFrame(tick);
-  };
-  const go = () => {
-    if (intro.hidden || intro.classList.contains('go')) return;
-    clearTimeout(this.iv); video.hidden = true; intro.classList.add('go');
-    this.it = setTimeout(run, 6000);
-  };
   intro.addEventListener('click', e => { if (e.target.closest('#iskip')) end(); });
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    const AC = window.AudioContext || window.webkitAudioContext; if (AC) { ac = new AC(); unlock(); }
-    intro.classList.add('play');
-    video.muted = true; video.onended = go; video.onerror = go;
-    const pr = video.play(); if (pr) pr.catch(go);
-    this.iv = setTimeout(go, 8000);
-  }
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) end();
+  video.onended = end; video.onerror = end;
+  playBtn.addEventListener('click', () => { playBtn.hidden = true; video.currentTime = 0; const p = video.play(); if (p) p.catch(end); });
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { end(); }
+  else { const p = video.play(); if (p) p.catch(() => { playBtn.hidden = false; }); }
 }
 const $ = id => document.getElementById(id);
 const val = (e, d) => e && e.value !== '' ? Math.max(0, parseFloat(e.value) || 0) : d;
